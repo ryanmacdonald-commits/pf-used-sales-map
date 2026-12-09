@@ -46,7 +46,7 @@ h2{font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing
 .months button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .months button .n{color:var(--muted);margin-left:4px}
 .months button[aria-pressed="true"] .n{color:inherit;opacity:.7}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
 @media (max-width:860px){.main{grid-template-columns:1fr}}
 .mapbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px}
 @media (max-width:560px){.mapbox{grid-template-columns:1fr}.locator{max-width:170px}}
@@ -60,10 +60,25 @@ svg text{font-family:var(--f-body);fill:var(--ink)}
 .list table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .list th{font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:right;padding:6px 12px;border-bottom:1px solid var(--line)}
 .list th:first-child,.list td:first-child{text-align:left}
-.list td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+.list td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+.list td:first-child{white-space:normal}
+.list th{padding:6px 8px}
+.list tbody tr{cursor:pointer}
+.list tbody tr:hover td,.list tbody tr.on td{background:var(--bg)}
+.list tbody tr.on td:first-child{font-weight:600}
 .list tr:last-child td{border-bottom:0}
 .list .bar{display:inline-block;height:6px;border-radius:3px;background:var(--h3);margin-right:8px;vertical-align:middle}
 .neg{color:var(--h3)}
+.dealhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
+.chip{font:600 12px var(--f-body);border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 10px;cursor:pointer}
+.deals{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+.deals th{font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.deals td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.deals .r{text-align:right}
+.deals td.mono{font:500 12px var(--f-mono)}
+.deals tfoot td{font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
+.pill{font:500 10px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.pill.w{border-color:var(--whole);color:var(--whole)}
 .note{font-size:13px;color:var(--muted);max-width:75ch}
 .gridwrap{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto}
 .grid{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabular-nums}
@@ -110,14 +125,24 @@ svg text{font-family:var(--f-body);fill:var(--ink)}
       <svg id="loc" class="locator" viewBox="0 0 150 300" role="img" aria-label="Alberta locator showing sales outside the Peace Country"></svg>
     </div>
     <div class="side">
-      <div class="stats" style="grid-template-columns:repeat(2,1fr)">
+      <div class="stats">
         <div class="stat"><b id="sU">0</b><span>Units</span></div>
         <div class="stat"><b id="sT">0</b><span>Towns</span></div>
+        <div class="stat"><b id="sA">$0</b><span>Gross / unit</span></div>
+        <div class="stat"><b id="sF">$0</b><span>Front gross</span></div>
+        <div class="stat"><b id="sB">$0</b><span>Back gross</span></div>
+        <div class="stat"><b id="sG">$0</b><span>Total gross</span></div>
       </div>
-      <div class="list"><table><thead><tr><th>Town</th><th>Units</th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <div class="list"><table><thead><tr><th>Town</th><th>Units</th><th>Front</th><th>Back</th><th>Total</th></tr></thead><tbody id="tbody"></tbody></table></div>
       <p class="note" id="sideNote"></p>
     </div>
   </div>
+
+  <section class="gridwrap" id="dealSec">
+    <div class="dealhead"><h2>Deals</h2><span class="note" id="dealFilter"></span><button type="button" class="chip" id="clearTown" hidden>Show all towns ✕</button></div>
+    <div style="overflow-x:auto"><table class="deals"><thead><tr><th>Contract</th><th>Stock</th><th>Town</th><th>Vehicle</th><th>Type</th><th class="r">Front</th><th class="r">Back</th><th class="r">Total</th></tr></thead><tbody id="dealBody"></tbody><tfoot id="dealFoot"></tfoot></table></div>
+    <p class="note" id="accNote" style="margin:10px 0 0" hidden></p>
+  </section>
 
   <section class="gridwrap">
     <h2>Units by town and month</h2>
@@ -131,7 +156,7 @@ svg text{font-family:var(--f-body);fill:var(--ink)}
 <div class="tip" id="tip" hidden></div>
 
 <script>
-const DEALS = [{"m": "2026-03", "city": "Manning", "t": "Retail", "veh": "2025 Ford Expedition"}, {"m": "2026-09", "city": "Manning", "t": "Retail", "veh": "2024 Ford Maverick"}, {"m": "2026-03", "city": "Edmonton", "t": "Wholesale", "veh": "2014 Ford Escape"}, {"m": "2026-10", "city": "Manning", "t": "Retail", "veh": "2021 Ford Bronco Sport"}, {"m": "2026-10", "city": "Fort St. John", "t": "Wholesale", "veh": "2024 Ford F-150"}, {"m": "2026-07", "city": "Manning", "t": "Retail", "veh": "2023 Ford Super Duty F-350 Srw"}, {"m": "2025-12", "city": "Peace River", "t": "Retail", "veh": "2020 Ford Super Duty F-350 Srw"}, {"m": "2026-06", "city": "Edmonton", "t": "Wholesale", "veh": "2021 Ford F-150"}, {"m": "2026-08", "city": "Edmonton", "t": "Wholesale", "veh": "2025 Chevrolet Traverse"}, {"m": "2026-11", "city": "Fairview", "t": "Retail", "veh": "2019 Ford Super Duty F-350 Drw"}, {"m": "2026-06", "city": "Manning", "t": "Retail", "veh": "2019 Ford F-150"}, {"m": "2026-04", "city": "Edmonton", "t": "Wholesale", "veh": "2023 Ford Super Duty F-350 Srw"}, {"m": "2026-09", "city": "Manning", "t": "Retail", "veh": "2024 Ford F-150"}, {"m": "2026-07", "city": "Edmonton", "t": "Wholesale", "veh": "2022 Ford Explorer"}, {"m": "2026-03", "city": "Edmonton", "t": "Wholesale", "veh": "2020 Ford Expedition"}, {"m": "2025-12", "city": "Edmonton", "t": "Wholesale", "veh": "2024 Ford F-150"}, {"m": "2026-07", "city": "La Crete", "t": "Retail", "veh": "2023 Ford F-150"}, {"m": "2025-11", "city": "La Crete", "t": "Retail", "veh": "2021 Ford F-150"}, {"m": "2025-12", "city": "Edmonton", "t": "Wholesale", "veh": "2021 Ford Expedition"}, {"m": "2026-07", "city": "La Crete", "t": "Retail", "veh": "2023 Ford F-150"}, {"m": "2026-08", "city": "Edmonton", "t": "Wholesale", "veh": "2022 Dodge Ram 1500"}, {"m": "2025-11", "city": "Manning", "t": "Retail", "veh": "2022 Lincoln Nautilus"}, {"m": "2026-05", "city": "Edmonton", "t": "Retail", "veh": "2021 Ford F-150"}, {"m": "2026-09", "city": "Paddle Prairie", "t": "Retail", "veh": "2019 Ford Edge"}, {"m": "2026-07", "city": "Manning", "t": "Retail", "veh": "2022 Ford Explorer"}, {"m": "2026-10", "city": "Edmonton", "t": "Retail", "veh": "2022 Ford Explorer"}, {"m": "2026-07", "city": "La Crete", "t": "Retail", "veh": "2022 Ford F150"}, {"m": "2026-08", "city": "Manning", "t": "Retail", "veh": "2023 Ford Expedition"}, {"m": "2026-10", "city": "Edmonton", "t": "Wholesale", "veh": "2023 Ford Expedition"}, {"m": "2026-07", "city": "Edmonton", "t": "Wholesale", "veh": "2022 Ford Expedition"}, {"m": "2026-08", "city": "Manning", "t": "Retail", "veh": "2022 Ford Explorer"}, {"m": "2026-06", "city": "Manning", "t": "Retail", "veh": "2024 Ford Expedition"}, {"m": "2026-05", "city": "Deadwood", "t": "Retail", "veh": "2019 Ford Super Duty F-350 Srw"}, {"m": "2026-01", "city": "Buffalo Head Prairie", "t": "Retail", "veh": "2018 Ford F-150"}, {"m": "2026-07", "city": "Manning", "t": "Retail", "veh": "2019 Ford F150"}, {"m": "2025-12", "city": "Manning", "t": "Retail", "veh": "2018 Ford Super Duty F-350 Srw"}, {"m": "2026-07", "city": "Manning", "t": "Retail", "veh": "2023 Ford F-150"}, {"m": "2026-03", "city": "Manning", "t": "Retail", "veh": "2013 Ford Lincoln"}, {"m": "2026-03", "city": "Edmonton", "t": "Wholesale", "veh": "2022 Ford Explorer"}, {"m": "2026-10", "city": "Manning", "t": "Retail", "veh": "2022 Ford F150"}, {"m": "2026-06", "city": "La Crete", "t": "Retail", "veh": "2019 Ford Edge"}, {"m": "2026-06", "city": "Edmonton", "t": "Wholesale", "veh": "2022 Ford Super Duty F-350 Srw"}, {"m": "2026-05", "city": "Edmonton", "t": "Wholesale", "veh": "2024 Ford Super Duty F-350 Srw"}, {"m": "2026-02", "city": "Grande Prairie", "t": "Retail", "veh": "2023 Ford Edge"}, {"m": "2026-08", "city": "Keg River", "t": "Retail", "veh": "2022 Ford F-150"}, {"m": "2026-02", "city": "Manning", "t": "Retail", "veh": "2025 Ford Explorer"}, {"m": "2026-07", "city": "Clairmont", "t": "Retail", "veh": "2022 Ford Edge"}, {"m": "2025-12", "city": "Edmonton", "t": "Wholesale", "veh": "2023 Ford Expedition"}, {"m": "2026-06", "city": "Calgary", "t": "Retail", "veh": "2023 Ford F-150"}, {"m": "2026-10", "city": "Edmonton", "t": "Wholesale", "veh": "2017 Buick Enclave"}, {"m": "2026-09", "city": "Edmonton", "t": "Wholesale", "veh": "2023 Ford Escape"}, {"m": "2026-03", "city": "Edmonton", "t": "Wholesale", "veh": "2021 Toyota 4Runner"}, {"m": "2026-01", "city": "Peace River", "t": "Retail", "veh": "2020 Lincoln Nautilus"}, {"m": "2026-05", "city": "Manning", "t": "Retail", "veh": "2020 Gmc Sierra 1500"}, {"m": "2026-11", "city": "Edmonton", "t": "Wholesale", "veh": "2021 Ford F-150"}, {"m": "2026-11", "city": "Keg River", "t": "Retail", "veh": "2023 Ford F-150"}, {"m": "2026-11", "city": "Manning", "t": "Retail", "veh": "2021 Ford F-150"}, {"m": "2026-11", "city": "Peace River", "t": "Retail", "veh": "2025 Ford Expedition"}];
+const DEALS = [{"d": "2026-03-02", "m": "2026-03", "s": "BG5741", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2025 Ford Expedition", "fe": -800.0, "be": 5004.98, "a": 0.0, "g": 4204.98, "st": "Posted"}, {"d": "2026-09-22", "m": "2026-09", "s": "26FOF6043A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2024 Ford Maverick", "fe": 3701.91, "be": 799.0, "a": 0.0, "g": 4500.91, "st": "Posted"}, {"d": "2026-03-17", "m": "2026-03", "s": "202530A", "city": "Edmonton", "pc": "T5L 1C8", "t": "Wholesale", "veh": "2014 Ford Escape", "fe": 0.0, "be": 0.0, "a": 0.0, "g": 0.0, "st": "Posted"}, {"d": "2026-10-05", "m": "2026-10", "s": "FBG2893", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2021 Ford Bronco Sport", "fe": 5969.19, "be": 3216.23, "a": 0.0, "g": 9185.42, "st": "Posted"}, {"d": "2026-10-14", "m": "2026-10", "s": "FBG4184", "city": "Fort St. John", "pc": "V1J 8C5", "t": "Wholesale", "veh": "2024 Ford F-150", "fe": 443.17, "be": 0.0, "a": 0.0, "g": 443.17, "st": "Posted"}, {"d": "2026-07-22", "m": "2026-07", "s": "26SPD1787A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2023 Ford Super Duty F-350 Srw", "fe": 66.69, "be": 1637.19, "a": 0.0, "g": 1703.88, "st": "Posted"}, {"d": "2025-12-03", "m": "2025-12", "s": "BG4645", "city": "Peace River", "pc": "T8S 1S6", "t": "Retail", "veh": "2020 Ford Super Duty F-350 Srw", "fe": 509.07, "be": 309.0, "a": 0.0, "g": 818.07, "st": "Posted"}, {"d": "2026-06-15", "m": "2026-06", "s": "26FOF4618A", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2021 Ford F-150", "fe": -127.83, "be": 0.0, "a": 0.0, "g": -127.83, "st": "Posted"}, {"d": "2026-08-10", "m": "2026-08", "s": "26EXP4001C", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2025 Chevrolet Traverse", "fe": 1400.0, "be": 0.0, "a": 0.0, "g": 1400.0, "st": "Posted"}, {"d": "2026-11-03", "m": "2026-11", "s": "26SPD7237A", "city": "Fairview", "pc": "T0H 1L0", "t": "Retail", "veh": "2019 Ford Super Duty F-350 Drw", "fe": 3322.61, "be": 1794.0, "a": 0.0, "g": 5116.61, "st": "Posted"}, {"d": "2026-06-30", "m": "2026-06", "s": "FBG2751", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2019 Ford F-150", "fe": -3686.16, "be": 336.0, "a": 0.0, "g": -3350.16, "st": "Posted"}, {"d": "2026-04-21", "m": "2026-04", "s": "26FOF6281A", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2023 Ford Super Duty F-350 Srw", "fe": -800.0, "be": 0.0, "a": 0.0, "g": -800.0, "st": "Posted"}, {"d": "2026-09-09", "m": "2026-09", "s": "FBG1537", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2024 Ford F-150", "fe": 2000.33, "be": 299.0, "a": 0.0, "g": 2299.33, "st": "Posted"}, {"d": "2026-07-24", "m": "2026-07", "s": "26EXL5088A", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2022 Ford Explorer", "fe": -1800.0, "be": 0.0, "a": 0.0, "g": -1800.0, "st": "Posted"}, {"d": "2026-03-17", "m": "2026-03", "s": "BG5741A", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2020 Ford Expedition", "fe": 653.23, "be": 0.0, "a": 0.0, "g": 653.23, "st": "Posted"}, {"d": "2025-12-19", "m": "2025-12", "s": "25FOF5777A", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2024 Ford F-150", "fe": 600.0, "be": 0.0, "a": 0.0, "g": 600.0, "st": "Posted"}, {"d": "2026-07-16", "m": "2026-07", "s": "FBG6672", "city": "La Crete", "pc": "T0H 2H0", "t": "Retail", "veh": "2023 Ford F-150", "fe": -1683.95, "be": 3162.02, "a": 0.0, "g": 1478.07, "st": "Posted"}, {"d": "2025-11-06", "m": "2025-11", "s": "25FOF5944A", "city": "La Crete", "pc": "T0H 2H0", "t": "Retail", "veh": "2021 Ford F-150", "fe": 1259.64, "be": 344.25, "a": 0.0, "g": 1603.89, "st": "Posted"}, {"d": "2025-12-30", "m": "2025-12", "s": "21EXP1430", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2021 Ford Expedition", "fe": -800.0, "be": 0.0, "a": 0.0, "g": -800.0, "st": "Posted"}, {"d": "2026-07-23", "m": "2026-07", "s": "FBG9767", "city": "La Crete", "pc": "T0H 2H0", "t": "Retail", "veh": "2023 Ford F-150", "fe": 5149.63, "be": 838.0, "a": 0.0, "g": 5987.63, "st": "Posted"}, {"d": "2026-08-06", "m": "2026-08", "s": "26EXL3131A", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2022 Dodge Ram 1500", "fe": -332.4, "be": 0.0, "a": 0.0, "g": -332.4, "st": "Posted"}, {"d": "2025-11-17", "m": "2025-11", "s": "BG6001", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2022 Lincoln Nautilus", "fe": 1399.29, "be": 299.0, "a": 0.0, "g": 1698.29, "st": "Posted"}, {"d": "2026-05-12", "m": "2026-05", "s": "FBG6741", "city": "Edmonton", "pc": "T5X 3N5", "t": "Retail", "veh": "2021 Ford F-150", "fe": 886.38, "be": 799.0, "a": 0.0, "g": 1685.38, "st": "Posted"}, {"d": "2026-09-24", "m": "2026-09", "s": "FBG4059", "city": "Paddle Prairie", "pc": "T0H 2W0", "t": "Retail", "veh": "2019 Ford Edge", "fe": 5686.24, "be": 799.0, "a": 0.0, "g": 6485.24, "st": "Posted"}, {"d": "2026-07-30", "m": "2026-07", "s": "FBG0241", "city": "Manning", "pc": "", "t": "Retail", "veh": "2022 Ford Explorer", "fe": -329.83, "be": 799.0, "a": 0.0, "g": 469.17, "st": "Posted"}, {"d": "2026-10-26", "m": "2026-10", "s": "FBG8240", "city": "Edmonton", "pc": "T6W 3V4", "t": "Retail", "veh": "2022 Ford Explorer", "fe": 764.18, "be": 699.09, "a": 0.0, "g": 1463.27, "st": "Posted"}, {"d": "2026-07-23", "m": "2026-07", "s": "26FOF7635A", "city": "La Crete", "pc": "T0H 2H0", "t": "Retail", "veh": "2022 Ford F150", "fe": 347.49, "be": 1608.52, "a": 0.0, "g": 1956.01, "st": "Posted"}, {"d": "2026-08-04", "m": "2026-08", "s": "FBG9650", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2023 Ford Expedition", "fe": -800.0, "be": 403.84, "a": 0.0, "g": -396.16, "st": "Posted"}, {"d": "2026-10-28", "m": "2026-10", "s": "FBG4716", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2023 Ford Expedition", "fe": -3593.5, "be": 0.0, "a": 0.0, "g": -3593.5, "st": "Posted"}, {"d": "2026-07-24", "m": "2026-07", "s": "25EXP9185A", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2022 Ford Expedition", "fe": -800.0, "be": 0.0, "a": 0.0, "g": -800.0, "st": "Posted"}, {"d": "2026-08-06", "m": "2026-08", "s": "26EXP4001B", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2022 Ford Explorer", "fe": 3854.65, "be": 799.0, "a": -0.0, "g": 4653.65, "st": "Posted"}, {"d": "2026-06-24", "m": "2026-06", "s": "26EXP4001A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2024 Ford Expedition", "fe": 2473.44, "be": 799.0, "a": 0.0, "g": 3272.44, "st": "Posted"}, {"d": "2026-05-26", "m": "2026-05", "s": "25SPD3680A", "city": "Deadwood", "pc": "T0H 1A0", "t": "Retail", "veh": "2019 Ford Super Duty F-350 Srw", "fe": 1043.53, "be": 799.0, "a": 0.0, "g": 1842.53, "st": "Posted"}, {"d": "2026-01-02", "m": "2026-01", "s": "26SPD7657A", "city": "Buffalo Head Prairie", "pc": "T0H 4A0", "t": "Retail", "veh": "2018 Ford F-150", "fe": 4000.0, "be": 299.0, "a": 0.0, "g": 4299.0, "st": "Posted"}, {"d": "2026-07-30", "m": "2026-07", "s": "26FOF4875A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2019 Ford F150", "fe": 52.81, "be": 799.0, "a": 0.0, "g": 851.81, "st": "Posted"}, {"d": "2025-12-05", "m": "2025-12", "s": "26SPD3460A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2018 Ford Super Duty F-350 Srw", "fe": 69.1, "be": 3247.57, "a": 0.0, "g": 3316.67, "st": "Posted"}, {"d": "2026-07-27", "m": "2026-07", "s": "FBG9203", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2023 Ford F-150", "fe": -800.0, "be": 0.0, "a": 0.0, "g": -800.0, "st": "Posted"}, {"d": "2026-03-10", "m": "2026-03", "s": "26EXL4581B", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2013 Ford Lincoln", "fe": 1574.92, "be": 299.0, "a": 0.0, "g": 1873.92, "st": "Posted"}, {"d": "2026-03-04", "m": "2026-03", "s": "25EXL3412A", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2022 Ford Explorer", "fe": -780.15, "be": 0.0, "a": 0.0, "g": -780.15, "st": "Posted"}, {"d": "2026-10-24", "m": "2026-10", "s": "26FOF2006A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2022 Ford F150", "fe": 6410.2, "be": 2335.48, "a": 0.0, "g": 8745.68, "st": "Posted"}, {"d": "2026-06-26", "m": "2026-06", "s": "FBG1549", "city": "La Crete", "pc": "T0H 2H0", "t": "Retail", "veh": "2019 Ford Edge", "fe": -3879.13, "be": 299.0, "a": 0.0, "g": -3580.13, "st": "Posted"}, {"d": "2026-06-19", "m": "2026-06", "s": "FBG0712", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2022 Ford Super Duty F-350 Srw", "fe": 1725.0, "be": 0.0, "a": 0.0, "g": 1725.0, "st": "Posted"}, {"d": "2026-05-26", "m": "2026-05", "s": "FBG6705", "city": "Edmonton", "pc": "T5Z 2M7", "t": "Wholesale", "veh": "2024 Ford Super Duty F-350 Srw", "fe": 200.0, "be": 0.0, "a": 0.0, "g": 200.0, "st": "Posted"}, {"d": "2026-02-18", "m": "2026-02", "s": "BG8521", "city": "Grande Prairie", "pc": "T8X 0X5", "t": "Retail", "veh": "2023 Ford Edge", "fe": 587.54, "be": 434.0, "a": 0.0, "g": 1021.54, "st": "Posted"}, {"d": "2026-08-04", "m": "2026-08", "s": "FBG5843", "city": "Keg River", "pc": "T0H 2M0", "t": "Retail", "veh": "2022 Ford F-150", "fe": -800.0, "be": 1260.6, "a": 0.0, "g": 460.6, "st": "Posted"}, {"d": "2026-02-19", "m": "2026-02", "s": "26EXL4581A", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2025 Ford Explorer", "fe": 5199.0, "be": 1319.0, "a": 0.0, "g": 6518.0, "st": "Posted"}, {"d": "2026-07-17", "m": "2026-07", "s": "26EXL3914A", "city": "Clairmont", "pc": "T8X 4P1", "t": "Retail", "veh": "2022 Ford Edge", "fe": 1718.44, "be": 299.0, "a": 0.0, "g": 2017.44, "st": "Posted"}, {"d": "2025-12-30", "m": "2025-12", "s": "BG2006", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2023 Ford Expedition", "fe": -800.99, "be": 0.0, "a": 0.0, "g": -800.99, "st": "Posted"}, {"d": "2026-06-13", "m": "2026-06", "s": "FBG4624", "city": "Calgary", "pc": "T2T 1E3", "t": "Retail", "veh": "2023 Ford F-150", "fe": 2567.46, "be": 799.0, "a": 0.0, "g": 3366.46, "st": "Posted"}, {"d": "2026-10-07", "m": "2026-10", "s": "26FOF6043B", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2017 Buick Enclave", "fe": -394.03, "be": 0.0, "a": 0.0, "g": -394.03, "st": "Posted"}, {"d": "2026-09-14", "m": "2026-09", "s": "A20002", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2023 Ford Escape", "fe": -799.99, "be": 0.0, "a": 0.0, "g": -799.99, "st": "Posted"}, {"d": "2026-03-04", "m": "2026-03", "s": "BG2051", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2021 Toyota 4Runner", "fe": -800.53, "be": 0.0, "a": 0.0, "g": -800.53, "st": "Posted"}, {"d": "2026-01-19", "m": "2026-01", "s": "BG2817", "city": "Peace River", "pc": "T8S 1T3", "t": "Retail", "veh": "2020 Lincoln Nautilus", "fe": 1105.57, "be": 299.0, "a": 0.0, "g": 1404.57, "st": "Posted"}, {"d": "2026-05-13", "m": "2026-05", "s": "FBG1195", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2020 Gmc Sierra 1500", "fe": 730.28, "be": 774.0, "a": 0.0, "g": 1504.28, "st": "Posted"}, {"d": "2026-11-23", "m": "2026-11", "s": "26FOF5226A", "city": "Edmonton", "pc": "T6E 6L1", "t": "Wholesale", "veh": "2021 Ford F-150", "fe": -800.0, "be": 0.0, "a": 0.0, "g": -800.0, "st": "Posted"}, {"d": "2026-11-25", "m": "2026-11", "s": "26FOF8801A", "city": "Keg River", "pc": "T0H 2M0", "t": "Retail", "veh": "2023 Ford F-150", "fe": 1913.91, "be": 299.0, "a": 360.0, "g": 2572.91, "st": "Posted"}, {"d": "2026-11-12", "m": "2026-11", "s": "FBG1379", "city": "Manning", "pc": "T0H 2M0", "t": "Retail", "veh": "2021 Ford F-150", "fe": 1892.42, "be": 2560.72, "a": 0.0, "g": 4453.14, "st": "Posted"}, {"d": "2026-11-17", "m": "2026-11", "s": "FBG0956", "city": "Peace River", "pc": "T8S 1T1", "t": "Retail", "veh": "2025 Ford Expedition", "fe": 2722.72, "be": 1872.79, "a": 0.0, "g": 4595.51, "st": "Posted"}];
 const TOWNS = {
  "Manning":[56.915,-117.62],"La Crete":[58.19,-116.40],"Buffalo Head Prairie":[58.03,-116.33],
  "Paddle Prairie":[57.94,-117.48],"Keg River":[57.75,-117.62],"Deadwood":[56.74,-117.33],
@@ -146,7 +171,7 @@ const NS='http://www.w3.org/2000/svg';
 const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a){const v=String(a[k]);
   if(v.includes('var(')&&k!=='style')e.style.setProperty(k,v);else e.setAttribute(k,v);}if(p)p.appendChild(e);return e;};
 
-let state={type:'Retail',month:'all'};
+let state={type:'Retail',month:'all',town:null};
 try{const s=JSON.parse(localStorage.getItem('pfmap')||'null');if(s&&s.type)state.type=s.type;}catch(e){}
 
 // --- projections
@@ -201,13 +226,13 @@ function drawBase(){
 
 function filtered(){return DEALS.filter(d=>(state.type==='All'||d.t===state.type)&&(state.month==='all'||d.m===state.month));}
 function typeDeals(){return DEALS.filter(d=>state.type==='All'||d.t===state.type);}
-function byTown(ds){const o={};ds.forEach(d=>{const t=o[d.city]||(o[d.city]={u:0,g:0,w:0});t.u++;if(d.t==='Wholesale')t.w++;});return o;}
+function byTown(ds){const o={};ds.forEach(d=>{const t=o[d.city]||(o[d.city]={u:0,g:0,f:0,b:0,w:0});t.u++;t.g+=d.g;t.f+=d.fe;t.b+=d.be;if(d.t==='Wholesale')t.w++;});return o;}
 
 const tip=document.getElementById('tip');
 function showTip(ev,town,t,ds){
-  const list=ds.filter(d=>d.city===town).slice(0,6).map(d=>`${mLabel(d.m)} · ${d.veh}`).join('<br>');
+  const list=ds.filter(d=>d.city===town).slice(0,6).map(d=>`${mLabel(d.m)} · ${d.veh}<br>&nbsp;&nbsp;F ${money(d.fe)} · B ${money(d.be)} · ${money(d.g)}`).join('<br>');
   const more=t.u>6?`<br>+${t.u-6} more`:'';
-  tip.innerHTML=`<b>${town}</b><br>${t.u} unit${t.u>1?'s':''}<br><span style="opacity:.75">${list}${more}</span>`;
+  tip.innerHTML=`<b>${town}</b><br>${t.u} unit${t.u>1?'s':''} · front ${money(t.f)} · back ${money(t.b)}<br><span style="opacity:.75">${list}${more}</span>`;
   tip.hidden=false; moveTip(ev);
 }
 function moveTip(ev){const x=Math.min(ev.clientX+14,innerWidth-275);tip.style.left=x+'px';tip.style.top=(ev.clientY+14)+'px';}
@@ -239,7 +264,7 @@ function render(){
         'paint-order':'stroke',stroke:'var(--land)','stroke-width':3},pins);
       tx.textContent=has?`${town} ${t.u}`:town;
       if(has){const hit=el('circle',{cx:x,cy:y,r:Math.max(14,rFor(t.u)),fill:'transparent',style:'cursor:pointer'},pins);
-        hit.addEventListener('mouseenter',e=>showTip(e,town,t,ds));hit.addEventListener('mousemove',moveTip);hit.addEventListener('mouseleave',()=>tip.hidden=true);}
+        hit.addEventListener('mouseenter',e=>showTip(e,town,t,ds));hit.addEventListener('mousemove',moveTip);hit.addEventListener('mouseleave',()=>tip.hidden=true);hit.addEventListener('click',()=>pickTown(town));}
     }
     if(['Edmonton','Calgary','Grande Prairie','Manning','La Crete','Peace River','Fort St. John'].includes(town) || (!inMain)){
       const [x,y]=pl(lat,lon); if(x<0) return;
@@ -250,7 +275,7 @@ function render(){
         const tx=el('text',{x:x-6,y:y+4,'text-anchor':'end','font-size':11,'font-weight':t?600:400,style:t?'':'fill:var(--muted)','paint-order':'stroke',stroke:'var(--land)','stroke-width':3},lb);
         tx.textContent=t?`${town} ${t.u}`:town;
         if(t){const hit=el('circle',{cx:x,cy:y,r:14,fill:'transparent',style:'cursor:pointer'},lb);
-          hit.addEventListener('mouseenter',e=>showTip(e,town,t,ds));hit.addEventListener('mousemove',moveTip);hit.addEventListener('mouseleave',()=>tip.hidden=true);}
+          hit.addEventListener('mouseenter',e=>showTip(e,town,t,ds));hit.addEventListener('mousemove',moveTip);hit.addEventListener('mouseleave',()=>tip.hidden=true);hit.addEventListener('click',()=>pickTown(town));}
       }
     }
   });
@@ -258,18 +283,40 @@ function render(){
   const loc=document.getElementById('loc');
   if(!loc.querySelector('defs')){loc.insertBefore(document.querySelector('#map defs').cloneNode(true),loc.firstChild);}
   // stats + list
-  const arr=Object.entries(towns).sort((a,b)=>b[1].u-a[1].u||a[0].localeCompare(b[0]));
+  const arr=Object.entries(towns).sort((a,b)=>b[1].u-a[1].u||b[1].g-a[1].g);
   document.getElementById('sU').textContent=ds.length;
   document.getElementById('sT').textContent=arr.length;
-  
+  const sum=k=>ds.reduce((s,d)=>s+d[k],0);
+  document.getElementById('sF').textContent=money(sum('fe'));
+  document.getElementById('sB').textContent=money(sum('be'));
+  document.getElementById('sG').textContent=money(sum('g'));
+  document.getElementById('sA').textContent=ds.length?money(sum('g')/ds.length):'–';
   const maxL=Math.max(1,...arr.map(a=>a[1].u));
-  document.getElementById('tbody').innerHTML=arr.length?arr.map(([n,t])=>`<tr><td><span class="bar" style="width:${Math.round(40*t.u/maxL)}px"></span>${n}</td><td>${t.u}</td></tr>`).join(''):`<tr><td colspan="2" style="color:var(--muted)">No ${state.type==='All'?'':state.type.toLowerCase()+' '}used deals this month.</td></tr>`;
+  document.getElementById('tbody').innerHTML=arr.length?arr.map(([n,t])=>`<tr data-town="${n}" class="${state.town===n?'on':''}" title="Show ${n} deals"><td><span class="bar" style="width:${Math.round(28*t.u/maxL)}px"></span>${n}</td><td>${t.u}</td><td class="${t.f<0?'neg':''}">${money(t.f)}</td><td class="${t.b<0?'neg':''}">${money(t.b)}</td><td class="${t.g<0?'neg':''}">${money(t.g)}</td></tr>`).join(''):`<tr><td colspan="5" style="color:var(--muted)">No ${state.type==='All'?'':state.type.toLowerCase()+' '}used deals this month.</td></tr>`;
   const north=['Manning','La Crete','Buffalo Head Prairie','Paddle Prairie','Keg River','Deadwood'];
   const nU=ds.filter(d=>north.includes(d.city)).length;
   document.getElementById('sideNote').textContent = ds.length? (state.type==='Wholesale'
-    ? 'Wholesale units go to dealers and wholesalers, mostly in Edmonton, so this shows where units went at auction or dealer trade rather than where customers live.'
+    ? 'Wholesale units go to dealers and wholesalers, mostly in Edmonton, so this shows where units were dumped rather than where customers live.'
     : `${nU} of ${ds.length} (${Math.round(100*nU/ds.length)}%) went to Manning and the towns north of it along Hwy 35.`) : '';
+  document.querySelectorAll('#tbody tr[data-town]').forEach(r=>r.onclick=()=>pickTown(r.dataset.town));
+  drawDeals(ds);
   drawGrid(tds);
+}
+
+function pickTown(t){state.town=state.town===t?null:t;render();if(state.town){const s=document.getElementById('dealSec');if(s.getBoundingClientRect().top>innerHeight*.7)s.scrollIntoView({behavior:'smooth',block:'start'});}}
+const dLabel=s=>{const[y,m,d]=s.split('-');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+(+d)+", '"+y.slice(2);};
+const cell=v=>`<td class="r ${v<0?'neg':''}">${money(v)}</td>`;
+function drawDeals(ds){
+  const rows=(state.town?ds.filter(d=>d.city===state.town):ds).slice().sort((a,b)=>b.d.localeCompare(a.d));
+  const what=(state.type==='All'?'Retail and wholesale':state.type)+' used deals · '+(state.month==='all'?'all months':mLabel(state.month))+(state.town?' · '+state.town:'')+' · '+rows.length+(rows.length===1?' deal':' deals');
+  document.getElementById('dealFilter').textContent=what;
+  const cb=document.getElementById('clearTown');cb.hidden=!state.town;cb.onclick=()=>{state.town=null;render();};
+  document.getElementById('dealBody').innerHTML=rows.length?rows.map(d=>`<tr><td>${dLabel(d.d)}</td><td class="mono">${d.s}</td><td>${d.city}</td><td>${d.veh}</td><td><span class="pill ${d.t==='Wholesale'?'w':''}">${d.t}</span></td>${cell(d.fe)}${cell(d.be)}${cell(d.g)}</tr>`).join(''):`<tr><td colspan="8" style="color:var(--muted)">No deals match. Try another month or show all towns.</td></tr>`;
+  const s=k=>rows.reduce((a,d)=>a+d[k],0);
+  document.getElementById('dealFoot').innerHTML=rows.length?`<tr><td colspan="5">Total, ${rows.length} deal${rows.length>1?'s':''} · avg ${money(s('g')/rows.length)} per unit</td>${cell(s('fe'))}${cell(s('be'))}${cell(s('g'))}</tr>`:'';
+  const acc=rows.filter(d=>Math.abs(d.a)>0.005);
+  const an=document.getElementById('accNote');an.hidden=!acc.length;
+  an.textContent=acc.length?'Total is the PBS deal gross. It equals front plus back except where accessories gross is included: '+acc.map(d=>`${d.s} (${money(d.a)})`).join(', ')+'.':'';
 }
 
 function heatColor(u,max){if(!u)return'transparent';const f=u/max;return f>.75?'var(--h4)':f>.5?'var(--h3)':f>.25?'var(--h2)':f>.1?'var(--h1)':'var(--h0)';}
